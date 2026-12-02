@@ -53,6 +53,7 @@ locals {
       timeout = 180
       memory  = 3072
       env = merge(local.common_env, local.inference_env, {
+        CHAMPION_EXECUTION_ID  = var.champion_execution_id
         DDB_TABLE              = aws_dynamodb_table.test.name
         SIMULATION_DATA_BUCKET = aws_s3_bucket.test.id
       })
@@ -135,7 +136,7 @@ resource "aws_s3_object" "champion_metadata" {
     status                = "candidate"
     operational_scope     = "isolated_test"
     sha256                = filesha256(each.value.archive)
-    pipeline_execution_id = "3g7a1vst9ufw"
+    pipeline_execution_id = var.champion_execution_id
   })
   lifecycle {
     precondition {

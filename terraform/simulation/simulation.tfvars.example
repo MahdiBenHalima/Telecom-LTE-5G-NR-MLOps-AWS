@@ -22,3 +22,5 @@ champions = {
     sha256  = "f546fa3abb5968a743f066afdb8e1a5333bf03d774cc5749fcfaa2d5d8123b93"
   }
 }
+
+champion_execution_id = "example-champion-execution"

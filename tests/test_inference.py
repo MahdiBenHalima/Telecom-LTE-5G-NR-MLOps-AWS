@@ -3,6 +3,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
+pytestmark = pytest.mark.cloud
+
 from src.inference import (
     load_model_and_features,
     predict_rb

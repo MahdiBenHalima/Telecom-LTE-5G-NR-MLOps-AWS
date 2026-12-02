@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 from zipfile import ZipFile
 
@@ -59,7 +60,7 @@ def evaluate(archive, s3, tech, model_loader=None):
             if active != "v1":
                 raise ValueError(f"{tech}: expected v1 champion in the simulation registry")
             version, expected_run = (
-                ("v1", "3g7a1vst9ufw") if role == "champion" else ("v2", "07lal2dly9or")
+                ("v1", os.environ["CHAMPION_EXECUTION_ID"]) if role == "champion" else ("v2", os.environ["CHALLENGER_EXECUTION_ID"])
             )
             model, digest, _, metadata = load_registered_model(s3, tech, version)
             if metadata.get("pipeline_execution_id") != expected_run:

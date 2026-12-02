@@ -66,5 +66,5 @@ challengers actuels est la conservation des deux champions.
 ## Références des artefacts de départ
 
 - [Zenodo Dataset_01](https://doi.org/10.5281/zenodo.17815388)
-- Les modèles LTE et NR v1 proviennent de l'exécution auditée `3g7a1vst9ufw`.
+- Les modèles LTE et NR v1 proviennent de l'exécution auditée `example-champion-execution`.
   Le fichier de variables contient les empreintes attendues.

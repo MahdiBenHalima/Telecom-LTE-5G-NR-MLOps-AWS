@@ -72,3 +72,8 @@ variable "enable_training" {
   default     = false
 }
 
+
+variable "champion_execution_id" {
+  description = "Lineage identifier for the supplied champion models."
+  type        = string
+}
