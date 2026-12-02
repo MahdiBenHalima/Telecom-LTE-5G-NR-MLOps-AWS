@@ -1,0 +1,36 @@
+
+services:
+  radio-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    image: radio-mlops-api:v1
+
+    container_name: radio-mlops-api
+
+    environment:
+      MODEL_BUCKET: ${MODEL_BUCKET:-}
+
+    ports:
+      - "8000:8000"
+
+    volumes:
+      - radio-mlops-data:/app/data
+
+    restart: unless-stopped
+
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=5)"
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
+volumes:
+  radio-mlops-data:
+    driver: local
