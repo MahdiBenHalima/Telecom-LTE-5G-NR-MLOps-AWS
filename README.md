@@ -67,23 +67,6 @@ Chronological splitting preserves the order of observations. The experimental wo
 
 ## Event-driven MLOps engine
 
-```mermaid
-flowchart LR
-    A["LTE / NR CSV + manifest"] --> B["Amazon S3"]
-    B --> C["EventBridge"]
-    C --> D["Validation Lambda"]
-    D --> E["DynamoDB reservation"]
-    D --> F["SageMaker pipeline"]
-    F --> G["Completion event"]
-    G --> H["Independent comparison"]
-    H --> I["DynamoDB decision"]
-    I --> J["Promotion workflow"]
-    J --> K["S3 model registry"]
-    K --> L["FastAPI inference"]
-    L --> M["CloudWatch monitoring"]
-    L -. Failed verification .-> J
-```
-
 ### 1. Dataset ingestion and provenance
 
 The manifest arrives after both input CSV files. Validation checks file integrity and provenance before submitting a training request. DynamoDB records the reservation, while idempotent SageMaker requests help prevent duplicate training when events are delivered more than once or a response is interrupted.
