@@ -1,0 +1,137 @@
+
+# ==========================================
+# PYTHON
+# ==========================================
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# ==========================================
+# PYCHARM
+# ==========================================
+.idea/
+
+# ==========================================
+# JUPYTER
+# ==========================================
+.ipynb_checkpoints/
+
+# ==========================================
+# DATASETS ET BASES DE DONNEES
+# ==========================================
+data/
+*.csv
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+*.parquet
+*.feather
+
+# ==========================================
+# MODELES ET ARTEFACTS ML
+# ==========================================
+models/
+*.joblib
+*.pkl
+*.h5
+*.keras
+*.pt
+*.pth
+*.onnx
+
+# ==========================================
+# EXPERIENCES ET RESULTATS
+# ==========================================
+experiments/
+results/
+catboost_info/
+mlruns/
+wandb/
+
+# ==========================================
+# SECRETS
+# ==========================================
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials.json
+
+# ==========================================
+# FICHIERS TEMPORAIRES
+# ==========================================
+*.log
+.DS_Store
+Thumbs.db
+installed_packages.txt
+# Terraform local files
+**/.terraform/
+**/*.tfstate
+**/*.tfstate.*
+**/tfplan
+**/*.tfplan
+*.tfvars
+*.tfvars.json
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# AWS credentials and secrets
+.aws/
+**/.aws/
+.env
+.env.*
+!.env.example
+*credentials*.json
+*credentials*.csv
+
+# Python environments and caches
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Local databases
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+
+# Private ML artifacts
+*.joblib
+*.pkl
+# ==========================================
+# BUILD AND GENERATED ARTIFACTS
+# ==========================================
+build/
+dist/
+*.egg-info/
+radio_mlops_trigger*.zip
+
+# ==========================================
+# LOCAL BACKUPS AND TEMPORARY FILES
+# ==========================================
+*.bak
+*.backup
+*.before_*
+*_backup.py
+*_before_*.py
+lambda_deployed_*/
+lambda_response*.json
+lambda_lock_test.json
+ssm-result.json
+
+# ==========================================
+# LOCAL AWS EXPORTS
+# ==========================================
+pipeline_aws_definition.json
+pipeline_definition.json
+cloudwatch-dashboard-backup.json
+cloudwatch-dashboard-updated.json
