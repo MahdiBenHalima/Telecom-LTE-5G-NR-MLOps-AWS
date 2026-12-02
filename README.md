@@ -237,6 +237,10 @@ On PowerShell, set `$env:AWS_EC2_METADATA_DISABLED = 'true'` and `$env:AWS_DEFAU
 
 ## Security, traceability and limitations
 
+The public repository applies defense-in-depth controls: sensitive local files are excluded from Git and Docker build contexts, the inference container runs as a non-root user, and the local Compose service binds to localhost with Linux capabilities dropped. The [security workflow](.github/workflows/security.yml) is configured to scan reachable Git history and current files with Gitleaks and audit Python dependencies with pip-audit. These checks require a successful workflow execution before their results can be considered verified.
+
+For production, use dedicated least-privilege IAM roles, authenticated ingress and trusted model artifacts. Never commit credentials or mount a host Docker socket into the application. Existing SQLite volumes created by an older root-based image may need an explicit ownership migration before upgrading.
+
 The public snapshot contains source code, tests, selected notebooks, the architecture diagram and aggregate results. Raw radio data, model binaries, cloud logs and private Git history are kept separately. Cloud deployment requires a configured SageMaker pipeline, dedicated IAM roles and trusted artifacts. A new independently sourced batch with verified provenance is required before production activation.
 
 ## Engineering contributions
