@@ -41,7 +41,9 @@ The central design principle is **retrain automatically, promote only with evide
 
 ## System architecture
 
-![AWS architecture showing the isolated MLOps workflow and the initial EC2 deployment](docs/aws-architecture.svg)
+![AWS Architecture for the LTE / 5G NR MLOps Project](docs/images/aws-architecture-final.webp)
+
+This architecture combines an initial AWS deployment for inference with an isolated simulation and preproduction workflow for automated retraining, independent evaluation, conditional promotion and rollback validation.
 
 | Stage | Implementation |
 |---|---|
