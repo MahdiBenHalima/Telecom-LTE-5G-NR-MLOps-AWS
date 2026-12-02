@@ -1,0 +1,24 @@
+environment     = "sim-repro"
+bucket_name     = "radio-mlops-sim-test-replace-with-unique-suffix"
+pipeline_version = 1
+lambda_bundle   = "../../build/simulation/lambda.zip"
+holdout_archive = "../../build/simulation/Dataset_01.zip"
+enable_training = false
+
+lambda_role_arns = {
+  launch     = "arn:aws:iam::000000000000:role/replace-simulation-launch"
+  comparison = "arn:aws:iam::000000000000:role/replace-simulation-comparison"
+  promotion  = "arn:aws:iam::000000000000:role/replace-simulation-promotion"
+  api        = "arn:aws:iam::000000000000:role/replace-simulation-api"
+}
+
+champions = {
+  lte = {
+    archive = "../../build/simulation/lte-champion.tar.gz"
+    sha256  = "e67b9b15660fcfba08680786191e6fb01e765fd7f3ec03e8d6b6dac993c91b4b"
+  }
+  nr = {
+    archive = "../../build/simulation/nr-champion.tar.gz"
+    sha256  = "f546fa3abb5968a743f066afdb8e1a5333bf03d774cc5749fcfaa2d5d8123b93"
+  }
+}
