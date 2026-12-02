@@ -1,0 +1,15 @@
+{
+    "features": [
+        "rb_utilization",
+        "rb_lag_672",
+        "rb_rolling_mean_4",
+        "hour",
+        "rb_rolling_mean_12",
+        "rb_lag_96",
+        "rb_lag_1"
+    ],
+    "algorithm": "XGBRegressor",
+    "n_features": 7,
+    "temporal_cv_mae": 1.52,
+    "status": "provisional"
+}
