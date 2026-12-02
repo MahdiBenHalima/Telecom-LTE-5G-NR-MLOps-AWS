@@ -13,10 +13,15 @@ services:
       MODEL_BUCKET: ${MODEL_BUCKET:-}
 
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
 
     volumes:
       - radio-mlops-data:/app/data
+
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
 
     restart: unless-stopped
 
