@@ -1,0 +1,53 @@
+
+# Environnement Python local
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.mypy_cache/
+
+# IDE et Git
+.idea/
+.vscode/
+.git/
+.gitignore
+
+# Notebooks et resultats experimentaux
+*.ipynb
+.ipynb_checkpoints/
+outputs/
+reports/
+figures/
+
+# Datasets et bases locales
+data/
+*.csv
+*.db
+*.db-shm
+*.db-wal
+
+# Tests et fichiers temporaires
+tests/
+installed_packages.txt
+*.log
+*.tmp
+
+# Secrets et configuration locale
+.env
+.env.*
+!.env.example
+
+# Artefacts inutiles au runtime
+*.pkl
+*.parquet
+
+# Conserver les modeles joblib et configs JSON
+
+# Credentials et secrets
+.aws/
+credentials
+credentials.*
+*.pem
+*.key
