@@ -1,0 +1,11 @@
+{
+  "technology": "NR",
+  "dataset": "chronological_validation",
+  "n_samples": 147848,
+  "metrics": {
+    "mae": 1.6266872765861082,
+    "rmse": 3.034889783567483,
+    "r2": 0.8452696989595504
+  },
+  "model_status": "evaluated_not_promoted"
+}

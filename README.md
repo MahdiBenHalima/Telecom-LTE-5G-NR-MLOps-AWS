@@ -1,5 +1,5 @@
 # Telecom LTE & 5G NR — Event-Driven MLOps on AWS
 
-**Academic engineering portfolio | Mahdi Ben Halima | ENET’Com — Cloud Computing**
+**Mahdi Ben Halima | Academic engineering project | ENET’Com**
 
-Public portfolio initialization. Source modules and experimental documentation are being selected from the original project with account-specific configuration excluded.
+Portfolio edition: representative forecasting experiments and recorded evaluation results. Notebooks have been cleared of saved outputs and have not been re-executed.

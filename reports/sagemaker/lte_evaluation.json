@@ -1,0 +1,11 @@
+{
+  "technology": "LTE",
+  "dataset": "chronological_validation",
+  "n_samples": 128546,
+  "metrics": {
+    "mae": 3.3112328445647847,
+    "rmse": 4.969042877872535,
+    "r2": 0.8528180300918066
+  },
+  "model_status": "evaluated_not_promoted"
+}
