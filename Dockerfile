@@ -30,8 +30,13 @@ RUN pip install --no-cache-dir \
 COPY src/ ./src/
 COPY configs/ ./configs/
 
-# Persistent SQLite storage
-RUN mkdir -p /app/data
+# Run the service without root privileges. Keep source code root-owned.
+RUN groupadd --gid 10001 radioapp \
+    && useradd --uid 10001 --gid 10001 --create-home --shell /usr/sbin/nologin radioapp \
+    && mkdir -p /app/data \
+    && chown 10001:10001 /app/data
+
+USER 10001:10001
 
 EXPOSE 8000
 
