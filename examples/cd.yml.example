@@ -1,0 +1,287 @@
+
+name: Radio MLOps CD
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: radio-mlops-deployment
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: us-east-1
+  AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
+  ECR_REPOSITORY: radio-mlops-api
+  MODELS_BUCKET: ${{ vars.MODEL_BUCKET }}
+
+jobs:
+  # ==========================================================
+  # JOB 1 - VERIFY CI AND AWS
+  # ==========================================================
+  verify-aws:
+    name: Verify CI and AWS
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Verify successful CI for exact commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          COMMIT_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+
+          CI_COUNT=$(gh api \
+            "repos/$REPO/actions/workflows/ci.yml/runs?head_sha=$COMMIT_SHA&branch=main&event=push&per_page=100" \
+            --jq '[.workflow_runs[] | select(.head_sha == env.COMMIT_SHA and .status == "completed" and .conclusion == "success")] | length')
+
+          if [ "$CI_COUNT" -lt 1 ]; then
+            echo "ERROR: No successful CI for commit $COMMIT_SHA"
+            exit 1
+          fi
+
+          echo "CI validated for $COMMIT_SHA"
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Verify AWS account
+        run: |
+          set -euo pipefail
+
+          ACCOUNT=$(aws sts get-caller-identity \
+            --query Account --output text)
+
+          test "$ACCOUNT" = "$AWS_ACCOUNT_ID"
+          echo "AWS account verified: $ACCOUNT"
+
+      - name: Verify ECR repository
+        run: |
+          aws ecr describe-repositories \
+            --repository-names "$ECR_REPOSITORY" \
+            --region "$AWS_REGION" \
+            --query "repositories[].repositoryName" \
+            --output text
+
+      - name: Verify EC2 instance and SSM
+        env:
+          INSTANCE_ID: ${{ vars.EC2_INSTANCE_ID }}
+        run: |
+          set -euo pipefail
+
+          test -n "$INSTANCE_ID" || {
+            echo "ERROR: EC2_INSTANCE_ID variable missing"
+            exit 1
+          }
+
+          STATE=$(aws ec2 describe-instances \
+            --instance-ids "$INSTANCE_ID" \
+            --query "Reservations[0].Instances[0].State.Name" \
+            --output text)
+
+          test "$STATE" = "running" || {
+            echo "ERROR: EC2 is not running: $STATE"
+            exit 1
+          }
+
+          SSM_STATUS=$(aws ssm describe-instance-information \
+            --filters "Key=InstanceIds,Values=$INSTANCE_ID" \
+            --query "InstanceInformationList[0].PingStatus" \
+            --output text)
+
+          test "$SSM_STATUS" = "Online" || {
+            echo "ERROR: SSM is not online: $SSM_STATUS"
+            exit 1
+          }
+
+          echo "EC2 and SSM verified: $INSTANCE_ID"
+
+  # ==========================================================
+  # JOB 2 - BUILD AND PUSH DOCKER IMAGE
+  # ==========================================================
+  publish-ecr:
+    name: Publish Docker Image to ECR
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    needs: verify-aws
+
+    outputs:
+      image_tag: ${{ steps.version.outputs.image_tag }}
+      image_uri: ${{ steps.build.outputs.image_uri }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Generate immutable image tag
+        id: version
+        run: |
+          IMAGE_TAG="${GITHUB_SHA:0:12}"
+          echo "image_tag=$IMAGE_TAG" >> "$GITHUB_OUTPUT"
+          echo "Docker image tag: $IMAGE_TAG"
+
+      - name: Download LTE and NR models from S3
+        run: |
+          set -euo pipefail
+
+          mkdir -p models/final_candidates
+
+          aws s3 sync \
+            "s3://$MODELS_BUCKET/models/final_candidates/" \
+            models/final_candidates/ \
+            --region "$AWS_REGION"
+
+          test -s models/final_candidates/lte_xgboost_candidate.joblib
+          test -s models/final_candidates/nr_xgboost_candidate.joblib
+          test -s models/final_candidates/lte_metadata.json
+          test -s models/final_candidates/nr_metadata.json
+
+          echo "LTE and NR models downloaded successfully."
+
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build and push Docker image
+        id: build
+        env:
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          IMAGE_TAG: ${{ steps.version.outputs.image_tag }}
+        run: |
+          set -euo pipefail
+
+          IMAGE="$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG"
+
+          docker build \
+            --platform linux/amd64 \
+            -f Dockerfile \
+            -t "$IMAGE" \
+            .
+
+          docker push "$IMAGE"
+
+          echo "image_uri=$IMAGE" >> "$GITHUB_OUTPUT"
+          echo "Published: $IMAGE"
+
+  # ==========================================================
+  # JOB 3 - DEPLOY TO EC2 USING SSM
+  # ==========================================================
+  deploy-ec2:
+    name: Deploy FastAPI on EC2
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    needs: publish-ecr
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Deploy through AWS Systems Manager
+        id: deploy
+        env:
+          INSTANCE_ID: ${{ vars.EC2_INSTANCE_ID }}
+          IMAGE_TAG: ${{ needs.publish-ecr.outputs.image_tag }}
+        run: |
+          set -euo pipefail
+
+          test -n "$INSTANCE_ID"
+          test -n "$IMAGE_TAG"
+
+          echo "Deploying image tag: $IMAGE_TAG"
+          echo "Target EC2: $INSTANCE_ID"
+
+          ENCODED_SCRIPT=$(base64 -w 0 terraform/deploy.sh)
+
+          jq -n \
+            --arg script "$ENCODED_SCRIPT" \
+            --arg tag "$IMAGE_TAG" \
+            '{
+              commands: [
+                ("echo " + $script + " | base64 -d > /tmp/radio-mlops-deploy.sh"),
+                "chmod +x /tmp/radio-mlops-deploy.sh",
+                ("sudo bash /tmp/radio-mlops-deploy.sh " + $tag)
+              ]
+            }' > ssm-parameters.json
+
+          COMMAND_ID=$(aws ssm send-command \
+            --instance-ids "$INSTANCE_ID" \
+            --document-name "AWS-RunShellScript" \
+            --parameters file://ssm-parameters.json \
+            --timeout-seconds 600 \
+            --region "$AWS_REGION" \
+            --query "Command.CommandId" \
+            --output text)
+
+          rm -f ssm-parameters.json
+
+          test -n "$COMMAND_ID"
+          test "$COMMAND_ID" != "None"
+
+          echo "command_id=$COMMAND_ID" >> "$GITHUB_OUTPUT"
+          echo "SSM command: $COMMAND_ID"
+
+      - name: Wait for deployment and verify result
+        env:
+          INSTANCE_ID: ${{ vars.EC2_INSTANCE_ID }}
+          COMMAND_ID: ${{ steps.deploy.outputs.command_id }}
+        run: |
+          set -euo pipefail
+
+          echo "Waiting for deployment..."
+
+          if ! aws ssm wait command-executed \
+            --command-id "$COMMAND_ID" \
+            --instance-id "$INSTANCE_ID" \
+            --region "$AWS_REGION"; then
+            echo "SSM waiter did not report success."
+          fi
+
+          aws ssm get-command-invocation \
+            --command-id "$COMMAND_ID" \
+            --instance-id "$INSTANCE_ID" \
+            --region "$AWS_REGION" \
+            --query "{Status:Status,ResponseCode:ResponseCode,Output:StandardOutputContent,Errors:StandardErrorContent}" \
+            --output json
+
+          STATUS=$(aws ssm get-command-invocation \
+            --command-id "$COMMAND_ID" \
+            --instance-id "$INSTANCE_ID" \
+            --region "$AWS_REGION" \
+            --query Status \
+            --output text)
+
+          test "$STATUS" = "Success" || {
+            echo "ERROR: Deployment failed: $STATUS"
+            exit 1
+          }
+
+          echo "FastAPI deployment successful."

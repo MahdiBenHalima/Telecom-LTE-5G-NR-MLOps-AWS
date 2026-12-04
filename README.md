@@ -113,7 +113,7 @@ The initial Dockerized EC2 service and the isolated Lambda preproduction endpoin
 
 Terraform describes both the initial EC2/ECR infrastructure and the isolated simulation stack. The latter uses dedicated event routing, Lambda functions, DynamoDB state and S3 storage. Training activation is disabled by default in the isolated stack.
 
-GitHub Actions provides a credential-independent offline CI configuration. Cloud inference and deployment require authorized resources and trusted artifacts. The new Terraform stack was validated locally in the original project; this is not a claim that the new stack was applied to AWS.
+GitHub Actions provides a credential-independent offline CI configuration. The source-derived manual CD workflow is available as an inactive [configuration example](examples/cd.yml.example). The original EC2 deployment helpers, ECR publishing, SSM smoke checks and SQLite backup scripts are provided for authorized environments. The final event-driven implementation is in [Lambda v4](lambda_v4/README.md); earlier Lambda prototypes and intermediary training experiments are intentionally excluded. Cloud inference and deployment require authorized resources and trusted artifacts. The new Terraform stack was validated locally in the original project; this is not a claim that the new stack was applied to AWS.
 
 ## Experimental results
 
@@ -173,17 +173,19 @@ Telecom-LTE-5G-NR-MLOps-AWS/
 │   ├── api/               # REST endpoints and champion loading
 │   ├── monitoring/        # Drift detection and CloudWatch integration
 │   ├── sagemaker/         # Training, evaluation and model governance
-│   ├── streaming/         # Scheduled KPI replay
+│   ├── streaming/         # Scheduled KPI replay and continuous simulation
 │   ├── feature_engineering.py
 │   ├── inference.py
 │   └── prediction_store.py
-├── lambda_v4/             # Event-driven workflow handlers
+├── lambda_v4/             # Final event-driven workflow handlers
+├── examples/              # Manual CD template and inference smoke check
 ├── terraform/             # Initial and isolated simulation infrastructure
 ├── reports/sagemaker/     # Aggregated evaluation results
 ├── tests/                 # Regression and inference tests
 ├── docs/                  # Architecture documentation
 ├── .github/workflows/     # Continuous integration
 ├── Dockerfile
+├── Dockerfile.simulator   # Historical replay container
 ├── compose.yaml
 └── requirements*.txt
 ```
@@ -241,7 +243,7 @@ The public repository applies defense-in-depth controls: sensitive local files a
 
 For production, use dedicated least-privilege IAM roles, authenticated ingress and trusted model artifacts. Never commit credentials or mount a host Docker socket into the application. Existing SQLite volumes created by an older root-based image may need an explicit ownership migration before upgrading.
 
-The public snapshot contains source code, tests, selected notebooks, the architecture diagram and aggregate results. Raw radio data, model binaries, cloud logs and private Git history are kept separately. Cloud deployment requires a configured SageMaker pipeline, dedicated IAM roles and trusted artifacts. A new independently sourced batch with verified provenance is required before production activation.
+The public snapshot contains the final industrialization source code, tests, six selected notebooks, the architecture diagram and aggregate results. Earlier research notebooks and obsolete Lambda revisions are intentionally omitted. See [industrialization release notes](docs/SOURCE_RELEASE.md) for configuration and deployment boundaries. Raw radio data, model binaries, cloud logs and private Git history are kept separately. Cloud deployment requires a configured SageMaker pipeline, dedicated IAM roles and trusted artifacts. A new independently sourced batch with verified provenance is required before production activation.
 
 ## Engineering contributions
 

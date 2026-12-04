@@ -1,0 +1,41 @@
+
+# ==========================================================
+# RADIO MLOPS - LTE/NR HISTORICAL SIMULATOR
+# ==========================================================
+
+FROM python:3.12-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1
+
+ENV AWS_DEFAULT_REGION=us-east-1
+
+ENV SIMULATION_DATA_DIR=/app/simulation-data
+
+WORKDIR /app
+
+# System dependencies for ML libraries
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+       libgomp1 \
+    && rm -rf /var/lib/apt/lists/*
+
+# Python dependencies
+COPY requirements.txt .
+
+RUN pip install --no-cache-dir \
+    --timeout 180 \
+    --retries 5 \
+    --progress-bar off \
+    -r requirements.txt
+
+# Application code
+COPY src/ ./src/
+COPY configs/ ./configs/
+
+# Dedicated simulation directory
+RUN mkdir -p /app/simulation-data
+
+# One historical timestamp per execution.
+# The scheduler will trigger this command every 15 minutes.
+CMD ["python", "-m", "src.streaming.continuous_simulator", "--cycles", "1"]
